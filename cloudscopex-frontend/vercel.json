@@ -1,0 +1,6 @@
+{
+  "rewrites": [
+    { "source": "/api/(.*)", "destination": "http://44.222.187.188:8000/$1" },
+    { "source": "/(.*)", "destination": "/index.html" }
+  ]
+}
