@@ -1,6 +1,7 @@
 # Environment variables
 .env
 .env.*
+!.env.example
 
 # Python
 __pycache__/
@@ -21,6 +22,9 @@ Thumbs.db
 
 # Docker volumes
 .pgdata/
+
+# Local scratch DBs
+*.sqlite3
 
 # VS Code
 .vscode/

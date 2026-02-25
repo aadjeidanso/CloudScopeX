@@ -1,0 +1,17 @@
+fastapi==0.115.0
+uvicorn[standard]==0.30.6
+sqlalchemy==2.0.32
+psycopg2-binary==2.9.9
+alembic==1.13.2
+passlib[bcrypt]==1.7.4
+bcrypt==3.2.2
+python-jose==3.3.0
+requests
+boto3==1.40.47
+azure-identity==1.25.0
+azure-mgmt-costmanagement==4.0.1
+azure-monitor-query==1.4.0
+google-cloud-bigquery==3.38.0
+google-cloud-monitoring==2.26.0
+cryptography==46.0.1
+prometheus-fastapi-instrumentator==7.1.0

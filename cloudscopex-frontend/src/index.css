@@ -1,0 +1,35 @@
+@import url("https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=Plus+Jakarta+Sans:wght@400;500;700;800&display=swap");
+
+:root {
+  font-family: "Plus Jakarta Sans", "Space Grotesk", "Segoe UI", sans-serif;
+  line-height: 1.5;
+  font-weight: 400;
+  --csx-bg: #eef3fb;
+  --csx-surface: rgba(255, 255, 255, 0.88);
+  --csx-text: #0f172a;
+  --csx-muted: #64748b;
+  --csx-accent: #0ea5e9;
+  --csx-accent-2: #2563eb;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  min-height: 100%;
+}
+
+body {
+  background: var(--csx-bg);
+  color: var(--csx-text);
+}

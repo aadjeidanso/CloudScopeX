@@ -1,0 +1,24 @@
+groups:
+  - name: cloudscopex
+    rules:
+      - alert: CloudScopeXBackendDown
+        expr: up{job="cloudscopex-backend"} == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "CloudScopeX backend is down"
+          description: "Prometheus cannot scrape backend /metrics for 1 minute."
+
+      - alert: CloudScopeXHighHttp5xxRate
+        expr: |
+          sum(rate(http_requests_total{job="cloudscopex-backend",status=~"5.."}[5m]))
+            /
+          clamp_min(sum(rate(http_requests_total{job="cloudscopex-backend"}[5m])), 1)
+            > 0.05
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High 5xx ratio on backend"
+          description: "More than 5% of requests are failing with 5xx over 5 minutes."

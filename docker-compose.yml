@@ -2,6 +2,7 @@ services:
   db:
     image: postgres:16
     container_name: cloudscopex-db
+    restart: unless-stopped
     environment:
       POSTGRES_USER: cloudscopex
       POSTGRES_PASSWORD: cloudscopex
@@ -14,8 +15,149 @@ services:
   redis:
     image: redis:7
     container_name: cloudscopex-redis
+    restart: unless-stopped
     ports:
       - "6379:6379"
 
+  backend:
+    build: ./backend
+    container_name: cloudscopex-backend
+    restart: unless-stopped
+    working_dir: /app
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./backend:/app
+    env_file:
+      - .env
+    environment:
+      DATABASE_URL: postgresql://cloudscopex:cloudscopex@db:5432/cloudscopex
+      REDIS_URL: redis://redis:6379/0
+      JWT_SECRET: super-dev-secret
+      JWT_EXPIRE_MIN: "60"
+      DATA_ENCRYPTION_KEY: ${DATA_ENCRYPTION_KEY}
+      ALERTMANAGER_WEBHOOK_TOKEN: ${ALERTMANAGER_WEBHOOK_TOKEN}
+      ALERT_NOTIFICATIONS_ENABLED: ${ALERT_NOTIFICATIONS_ENABLED}
+      SLACK_WEBHOOK_URL: ${SLACK_WEBHOOK_URL}
+      SMTP_HOST: ${SMTP_HOST}
+      SMTP_PORT: ${SMTP_PORT}
+      SMTP_USERNAME: ${SMTP_USERNAME}
+      SMTP_PASSWORD: ${SMTP_PASSWORD}
+      EMAIL_FROM: ${EMAIL_FROM}
+      EMAIL_TO: ${EMAIL_TO}
+    depends_on:
+      - db
+      - redis
+
+  alert-worker:
+    build: ./backend
+    container_name: cloudscopex-alert-worker
+    restart: unless-stopped
+    working_dir: /app
+    command: python -m app.worker
+    volumes:
+      - ./backend:/app
+    env_file:
+      - .env
+    environment:
+      DATABASE_URL: postgresql://cloudscopex:cloudscopex@db:5432/cloudscopex
+      REDIS_URL: redis://redis:6379/0
+      JWT_SECRET: super-dev-secret
+      JWT_EXPIRE_MIN: "60"
+      DATA_ENCRYPTION_KEY: ${DATA_ENCRYPTION_KEY}
+      ALERTMANAGER_WEBHOOK_TOKEN: ${ALERTMANAGER_WEBHOOK_TOKEN}
+      ALERT_NOTIFICATIONS_ENABLED: ${ALERT_NOTIFICATIONS_ENABLED}
+      SLACK_WEBHOOK_URL: ${SLACK_WEBHOOK_URL}
+      SMTP_HOST: ${SMTP_HOST}
+      SMTP_PORT: ${SMTP_PORT}
+      SMTP_USERNAME: ${SMTP_USERNAME}
+      SMTP_PASSWORD: ${SMTP_PASSWORD}
+      EMAIL_FROM: ${EMAIL_FROM}
+      EMAIL_TO: ${EMAIL_TO}
+    depends_on:
+      - db
+      - redis
+
+  cost-worker:
+    build: ./backend
+    container_name: cloudscopex-cost-worker
+    restart: unless-stopped
+    working_dir: /app
+    command: python -m app.cost_worker
+    volumes:
+      - ./backend:/app
+    env_file:
+      - .env
+    environment:
+      DATABASE_URL: postgresql://cloudscopex:cloudscopex@db:5432/cloudscopex
+      REDIS_URL: redis://redis:6379/0
+      JWT_SECRET: super-dev-secret
+      JWT_EXPIRE_MIN: "60"
+      DATA_ENCRYPTION_KEY: ${DATA_ENCRYPTION_KEY}
+      ALERTMANAGER_WEBHOOK_TOKEN: ${ALERTMANAGER_WEBHOOK_TOKEN}
+      ALERT_NOTIFICATIONS_ENABLED: ${ALERT_NOTIFICATIONS_ENABLED}
+      SLACK_WEBHOOK_URL: ${SLACK_WEBHOOK_URL}
+      SMTP_HOST: ${SMTP_HOST}
+      SMTP_PORT: ${SMTP_PORT}
+      SMTP_USERNAME: ${SMTP_USERNAME}
+      SMTP_PASSWORD: ${SMTP_PASSWORD}
+      EMAIL_FROM: ${EMAIL_FROM}
+      EMAIL_TO: ${EMAIL_TO}
+    depends_on:
+      - db
+      - redis
+
+  prometheus:
+    image: prom/prometheus:v2.54.1
+    container_name: cloudscopex-prometheus
+    restart: unless-stopped
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./ops/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./ops/prometheus/alerts.yml:/etc/prometheus/alerts.yml:ro
+      - prometheus_data:/prometheus
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --web.enable-lifecycle
+    depends_on:
+      - backend
+
+  alertmanager:
+    image: prom/alertmanager:v0.28.0
+    container_name: cloudscopex-alertmanager
+    restart: unless-stopped
+    ports:
+      - "9093:9093"
+    volumes:
+      - ./ops/alertmanager/alertmanager.yml:/etc/alertmanager/alertmanager.yml:ro
+    env_file:
+      - .env
+    environment:
+      ALERTMANAGER_WEBHOOK_TOKEN: ${ALERTMANAGER_WEBHOOK_TOKEN}
+    command:
+      - --config.file=/etc/alertmanager/alertmanager.yml
+      - --config.expand-env
+
+  grafana:
+    image: grafana/grafana:11.2.2
+    container_name: cloudscopex-grafana
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    environment:
+      GF_SECURITY_ADMIN_USER: ${GRAFANA_ADMIN_USER:-admin}
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-admin}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+    volumes:
+      - grafana_data:/var/lib/grafana
+      - ./ops/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./ops/grafana/dashboards:/var/lib/grafana/dashboards:ro
+    depends_on:
+      - prometheus
+
 volumes:
   pgdata:
+  prometheus_data:
+  grafana_data:
